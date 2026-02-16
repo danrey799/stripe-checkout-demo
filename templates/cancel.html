@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Cancelled{% endblock %}
+
+{% block extra_css %}
+<style>
+    .cancel-container {
+        text-align: center;
+        padding: 40px 20px;
+    }
+    
+    .cancel-icon {
+        font-size: 5rem;
+        margin-bottom: 20px;
+    }
+    
+    .cancel-title {
+        color: #dc3545;
+        font-size: 2.5rem;
+        margin-bottom: 20px;
+    }
+    
+    .cancel-message {
+        color: #666;
+        font-size: 1.2rem;
+        margin-bottom: 30px;
+        line-height: 1.6;
+    }
+    
+    .info-box {
+        background: #fff3cd;
+        border-left: 4px solid #ffc107;
+        padding: 20px;
+        margin: 30px 0;
+        border-radius: 4px;
+        text-align: left;
+    }
+    
+    .info-box h4 {
+        color: #333;
+        margin-bottom: 15px;
+    }
+    
+    .info-box p {
+        color: #555;
+        margin: 10px 0;
+    }
+    
+    .button-group {
+        display: flex;
+        gap: 20px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 30px;
+    }
+    
+    .button {
+        display: inline-block;
+        padding: 15px 40px;
+        border-radius: 8px;
+        font-weight: bold;
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+    
+    .button-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+    
+    .button-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    .button-secondary {
+        background: white;
+        color: #667eea;
+        border: 2px solid #667eea;
+    }
+    
+    .button-secondary:hover {
+        background: #667eea;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cancel-container">
+    <div class="cancel-icon">❌</div>
+    <h1 class="cancel-title">Payment Cancelled</h1>
+    <p class="cancel-message">
+        Your payment was not completed. No charges have been made to your account.
+    </p>
+    
+    <div class="info-box">
+        <h4>💡 What happened?</h4>
+        <p>You cancelled the checkout process or closed the payment window.</p>
+        <p>Your cart is still saved and you can try again anytime.</p>
+    </div>
+    
+    <div class="button-group">
+        <a href="/" class="button button-primary">Try Again</a>
+        <a href="mailto:support@example.com" class="button button-secondary">Contact Support</a>
+    </div>
+</div>
+{% endblock %}

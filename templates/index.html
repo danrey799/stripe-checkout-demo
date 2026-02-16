@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}Products - Stripe Checkout Demo{% endblock %}
+
+{% block extra_css %}
+<style>
+    .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 30px;
+        margin-top: 30px;
+    }
+    
+    .product-card {
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        padding: 30px;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+    
+    .product-card:hover {
+        border-color: #667eea;
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+    }
+    
+    .product-card.featured {
+        border-color: #667eea;
+        background: linear-gradient(135deg, #667eea10 0%, #764ba210 100%);
+    }
+    
+    .featured-badge {
+        position: absolute;
+        top: -12px;
+        right: 20px;
+        background: #667eea;
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: bold;
+    }
+    
+    .product-name {
+        font-size: 1.8rem;
+        color: #333;
+        margin-bottom: 10px;
+    }
+    
+    .product-price {
+        font-size: 2.5rem;
+        color: #667eea;
+        font-weight: bold;
+        margin: 20px 0;
+    }
+    
+    .product-price span {
+        font-size: 1.2rem;
+        color: #666;
+    }
+    
+    .product-description {
+        color: #666;
+        margin-bottom: 20px;
+        line-height: 1.6;
+    }
+    
+    .features-list {
+        list-style: none;
+        margin: 20px 0;
+    }
+    
+    .features-list li {
+        padding: 10px 0;
+        border-bottom: 1px solid #f0f0f0;
+        color: #555;
+    }
+    
+    .features-list li:before {
+        content: "✓ ";
+        color: #667eea;
+        font-weight: bold;
+        margin-right: 10px;
+    }
+    
+    .buy-button {
+        width: 100%;
+        padding: 15px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 1.1rem;
+        font-weight: bold;
+        margin-top: 20px;
+    }
+    
+    .buy-button:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    .info-section {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .info-section h2 {
+        color: #333;
+        margin-bottom: 15px;
+        font-size: 1.5rem;
+    }
+    
+    .info-section ul {
+        list-style: none;
+    }
+    
+    .info-section li {
+        padding: 8px 0;
+        color: #555;
+    }
+    
+    .info-section li:before {
+        content: "🔒 ";
+        margin-right: 8px;
+    }
+    
+    .loading {
+        display: none;
+        text-align: center;
+        color: #667eea;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="info-section">
+    <h2>💳 Test Payment Integration</h2>
+    <ul>
+        <li>Secure checkout powered by Stripe</li>
+        <li>Use test card: <strong>4242 4242 4242 4242</strong></li>
+        <li>Use any future expiry date and any 3-digit CVC</li>
+        <li>No real charges will be made</li>
+    </ul>
+</div>
+
+<h2 style="color: #333; margin-bottom: 20px;">Choose Your Plan</h2>
+
+<div class="products-grid">
+    {% for product_id, product in products.items() %}
+    <div class="product-card {% if product_id == 'pro' %}featured{% endif %}">
+        {% if product_id == 'pro' %}
+        <div class="featured-badge">POPULAR</div>
+        {% endif %}
+        
+        <h3 class="product-name">{{ product.name }}</h3>
+        <div class="product-price">
+            ${{ "%.2f"|format(product.price / 100) }}
+            <span>/month</span>
+        </div>
+        <p class="product-description">{{ product.description }}</p>
+        
+        <ul class="features-list">
+            {% for feature in product.features %}
+            <li>{{ feature }}</li>
+            {% endfor %}
+        </ul>
+        
+        <button class="buy-button" onclick="checkout('{{ product_id }}')">
+            Buy Now
+        </button>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="loading" id="loading">
+    <p>Redirecting to secure checkout...</p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+    const stripe = Stripe('{{ stripe_key }}');
+    
+    async function checkout(productId) {
+        const button = event.target;
+        button.disabled = true;
+        button.textContent = 'Loading...';
+        
+        document.getElementById('loading').style.display = 'block';
+        
+        try {
+            // Call backend to create checkout session
+            const response = await fetch('/create-checkout-session', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    product_id: productId
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.error) {
+                alert('Error: ' + data.error);
+                button.disabled = false;
+                button.textContent = 'Buy Now';
+                document.getElementById('loading').style.display = 'none';
+                return;
+            }
+            
+            // Redirect to Stripe Checkout
+            const result = await stripe.redirectToCheckout({
+                sessionId: data.sessionId
+            });
+            
+            if (result.error) {
+                alert(result.error.message);
+                button.disabled = false;
+                button.textContent = 'Buy Now';
+                document.getElementById('loading').style.display = 'none';
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Something went wrong. Please try again.');
+            button.disabled = false;
+            button.textContent = 'Buy Now';
+            document.getElementById('loading').style.display = 'none';
+        }
+    }
+</script>
+{% endblock %}
